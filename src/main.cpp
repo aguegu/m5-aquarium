@@ -135,7 +135,7 @@ void handleSerial(float t) {
     else if (!strncmp(line, "speed ", 6)) aq.reef.setSpeed(atof(line + 6));
     else if (!strcmp(line, "reset")) { aq.reef.reset(); ESP.restart(); }
     else if (!strncmp(line, "feed ", 5))
-      for (int i = atoi(line + 5); i > 0; i--) aq.food.spawn(160 + frand(-40, 40), frand(-6, 4), frand(-0.3f, 0.3f), frand(0.5f, 1.5f), t);
+      for (int i = atoi(line + 5); i > 0; i--) aq.food.spawn(W / 2 + frand(-40, 40), frand(-6, 4), frand(-0.3f, 0.3f), frand(0.5f, 1.5f), t);
     n = 0;
   }
 }
@@ -203,8 +203,8 @@ void render(float t) {
   }
   if (aq.ble.connected()) {
     // small dot in the corner: the phone food jar is connected
-    canvas.drawCircle(310, 9, 4, pal::Cyan.g);
-    canvas.fillCircle(310, 9, 2, pal::Cyan.c);
+    canvas.drawCircle(W - 10, 9, 4, pal::Cyan.g);
+    canvas.fillCircle(W - 10, 9, 2, pal::Cyan.c);
   }
   canvas.pushSprite(0, 0);
 }

@@ -9,12 +9,12 @@ class Reef;
 // Seaweed stalks: x, segment count, sway phase. The seahorse curls its tail around them.
 struct Stalk { float x; int segs; float ph; };
 constexpr int STALK_N = 3;
-constexpr Stalk STALKS[STALK_N] = {{24, 9, 0}, {38, 6, 1.3f}, {300, 11, 2.1f}};
+constexpr Stalk STALKS[STALK_N] = {{24 * SX, 9, 0}, {38 * SX, 6, 1.3f}, {300 * SX, 11, 2.1f}};
 
 // Where segment `seg` of stalk `i` currently is (it sways with time).
 void stalkPoint(int i, int seg, float t, float &px, float &py);
 
-constexpr float ANEMONE_X = 100;  // home of the clownfish
+constexpr float ANEMONE_X = 100 * SX;  // home of the clownfish
 
 // Rings spreading on the water where food lands or the turtle breathes.
 class Ripples {

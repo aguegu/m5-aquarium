@@ -6,9 +6,20 @@
 // Measured on this CoreS3: the IMU x axis points opposite to screen-right.
 constexpr float TILT_SIGN = -1.0f;
 
-constexpr int W = 320, H = 240;
-constexpr float SURFACE_Y = 46;  // resting water line
-constexpr float FLOOR_Y = 212;   // resting sand line
+// The CoreS3's screen is 320x240. A bigger screen (-DAQUA_W / -DAQUA_H, see linux/Makefile)
+// gets a bigger tank, not a zoomed one: the animals keep their size in pixels, the reef spreads
+// across the width (x positions laid out for 320 px scale by SX), the water gets deeper (the
+// sand stays 28 px above the bottom).
+#ifndef AQUA_W
+#define AQUA_W 320
+#endif
+#ifndef AQUA_H
+#define AQUA_H 240
+#endif
+constexpr int W = AQUA_W, H = AQUA_H;
+constexpr float SX = W / 320.0f;
+constexpr float SURFACE_Y = 46;     // resting water line
+constexpr float FLOOR_Y = H - 28;   // resting sand line
 
 // Residents (see reef.h). Real clock; the reef grows over days, not months.
 constexpr int RES_ON_MAX = 3;          // residents in view at once; the rest are out exploring

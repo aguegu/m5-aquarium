@@ -5,7 +5,7 @@
 //   service        a9a10001-7c3e-4f1a-9b8e-6d2f0c0a5e11
 //   characteristic a9a10002-7c3e-4f1a-9b8e-6d2f0c0a5e11 (write / write without response)
 //   food           3 bytes [0x01, count, angle int8 (+ = poured to the right)]
-//   landing x      160 + sin(angle) * 110
+//   landing x      160 + sin(angle) * 110 (on 320 px; scaled by SX on a bigger tank)
 //   time           7 bytes [0x02, UTC epoch seconds uint32 LE, UTC offset in minutes int16 LE],
 //                  sent once on connect; sets the reef clock and the RTC
 //   characteristic a9a10003-7c3e-4f1a-9b8e-6d2f0c0a5e11 (read): the fish archive, all little endian

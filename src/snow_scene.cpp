@@ -9,8 +9,8 @@ constexpr float CAM[3][4] = {{1, 0, 0, 0},
                              {0, 0.303695f, 0.952769f, -0.443931f},
                              {0, -0.952769f, 0.303695f, -5.192824f}};
 constexpr float ZOOM = 1.2f;
-constexpr float FOCAL_PX = 444.44f * ZOOM;  // lens 50 mm on a 36 mm sensor at 320 px, zoomed
-constexpr float OFFSET_Y = -18;
+constexpr float FOCAL_PX = 444.44f * ZOOM * SX;  // lens 50 mm on a 36 mm sensor at 320 px, zoomed
+constexpr float OFFSET_Y = -18 * SX;
 
 constexpr float BASE_HALF = 1.0f, CORNER = 0.22f, BASE_H = 0.16f;  // m, base top at z = 0
 constexpr float SNOW_TOP = 0.02f;

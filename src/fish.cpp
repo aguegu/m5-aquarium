@@ -96,7 +96,7 @@ void FishTank::pickTarget(Fish &f, uint32_t now, const Crowd &crowd) const {
     float x = frand(40, W - 40), y = zoneY(c, frand(0, 1));
     switch (c.hab) {
       case H_GRACEFUL:  // angelfish like to hang around the seaweed (residents: their own, below)
-        if (f.home < 0 && frand(0, 1) < 0.6f) x = frand(0, 1) < 0.5f ? frand(50, 90) : frand(250, 285);
+        if (f.home < 0 && frand(0, 1) < 0.6f) x = frand(0, 1) < 0.5f ? frand(50 * SX, 90 * SX) : frand(250 * SX, 285 * SX);
         break;
       case H_HOST:  // clownfish never leave the anemone
         x = ANEMONE_X + frand(-26, 26); y = FLOOR_Y - 24 - frand(0, 26);

@@ -3,12 +3,12 @@
 
 // Two homes from day one, then one new home every one or two days for the first week.
 const Home HOMES[HOME_N] = {
-    {HK_ANEMONE, 100, 0},  // the clownfish's anemone
-    {HK_WEED, 31, 0},      // left seaweed clump (stalks 0 and 1)
-    {HK_CORAL, 72, 1},
-    {HK_SAND, 186, 3},     // snail shell and starfish
-    {HK_CAVE, 236, 5},     // rock arch
-    {HK_WEED, 300, 7},     // right seaweed (stalk 2)
+    {HK_ANEMONE, 100 * SX, 0},  // the clownfish's anemone
+    {HK_WEED, 31 * SX, 0},      // left seaweed clump (stalks 0 and 1)
+    {HK_CORAL, 72 * SX, 1},
+    {HK_SAND, 186 * SX, 3},     // snail shell and starfish
+    {HK_CAVE, 236 * SX, 5},     // rock arch
+    {HK_WEED, 300 * SX, 7},     // right seaweed (stalk 2)
 };
 
 namespace {

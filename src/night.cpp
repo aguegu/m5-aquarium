@@ -61,11 +61,11 @@ void NightLayer::drawGlow(M5Canvas &cv, float t) const {
   if (moonlit()) {  // the moon's reflection: shimmering dashes on the surface, a faint shaft below
     for (int i = 0; i < 9; i++) {
       float w = 14 - i * 1.2f + 3 * sinf(t * 1.3f + i);
-      int y = (int)surfaceAt(230, t) + i * 3, x = 230 + (int)(4 * sinf(t * 0.8f + i * 0.7f));
+      int y = (int)surfaceAt(230 * SX, t) + i * 3, x = 230 * SX + (int)(4 * sinf(t * 0.8f + i * 0.7f));
       cv.drawLine(x - (int)w, y, x + (int)w, y, dim565(pal::White.c, level_ * (0.9f - i * 0.08f)));
     }
     for (int y = (int)SURFACE_Y + 28; y < FLOOR_Y; y += 3)
-      cv.drawPixel(230 + (int)(6 * sinf(y * 0.1f + t)), y, dim565(pal::Sky.c, level_ * 0.35f));
+      cv.drawPixel(230 * SX + (int)(6 * sinf(y * 0.1f + t)), y, dim565(pal::Sky.c, level_ * 0.35f));
   }
   for (auto &s : specks_) {
     float tw = 0.5f + 0.5f * sinf(t * 1.7f + s.ph * 3);  // twinkle

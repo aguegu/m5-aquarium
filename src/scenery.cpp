@@ -27,7 +27,7 @@ void Ripples::draw(M5Canvas &cv) const {
 
 // ---------- scenery ----------
 void Scenery::init() {
-  for (auto &b : bubbles_) b = {282 + frand(-3, 3), frand(SURFACE_Y, FLOOR_Y), frand(1.5f, 3), frand(0, 6)};
+  for (auto &b : bubbles_) b = {282 * SX + frand(-3, 3), frand(SURFACE_Y, FLOOR_Y), frand(1.5f, 3), frand(0, 6)};
 }
 
 void Scenery::update(float k, float t) {
@@ -93,8 +93,8 @@ static void drawShells(M5Canvas &cv, float cx, float g) {
 }
 
 static void drawClam(M5Canvas &cv) {
-  cv.drawArc(268, FLOOR_Y, 11, 10, 180, 360, pal::Pink.c);
-  cv.drawArc(268, FLOOR_Y, 12, 11, 180, 360, pal::Pink.g);
+  cv.drawArc(268 * SX, FLOOR_Y, 11, 10, 180, 360, pal::Pink.c);
+  cv.drawArc(268 * SX, FLOOR_Y, 12, 11, 180, 360, pal::Pink.g);
 }
 
 void Scenery::draw(M5Canvas &cv, float t, const Reef &reef) const {

@@ -101,5 +101,5 @@ void BleLink::update(const Tick &tk, FoodPool &food) {
   smoothAngle_ += (ang - smoothAngle_) * 0.3f;
   float a = smoothAngle_ * DEG_TO_RAD;
   for (int i = 0; i < n; i++)
-    food.spawn(160 + sinf(a) * 110 + frand(-12, 12), frand(-6, 4), sinf(a) * 0.8f + frand(-0.3f, 0.3f), frand(0.5f, 1.5f), tk.t);
+    food.spawn(W / 2 + sinf(a) * 110 * SX + frand(-12, 12), frand(-6, 4), sinf(a) * 0.8f + frand(-0.3f, 0.3f), frand(0.5f, 1.5f), tk.t);
 }

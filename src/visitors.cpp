@@ -15,10 +15,10 @@ void Visitors::init(uint32_t now, const Reef &reef) {
   visit_[JELLY] = {"jellyfish", V_IN, now + (uint32_t)frand(40000, 90000), 1};
   visit_[HORSE] = {"seahorse", V_IN, now + (uint32_t)frand(50000, 100000), 1};
   visit_[CRAB] = {"crab", V_OFF, now + (uint32_t)frand(15000, 40000), 1};
-  jelly_ = {120, 90, 0.12f, 0, 0, 0};
-  horse_ = {300, 160, 0, 0, -1, 0, 4, 0, 2, 0, 0};
-  if (!rightWeed()) { horse_.x = 60; horse_.face = 1; horse_.stalk = 1; }
-  crab_ = {150, 1, 0, 0, true};
+  jelly_ = {120 * SX, SURFACE_Y + 44, 0.12f, 0, 0, 0};
+  horse_ = {300 * SX, FLOOR_Y - 52, 0, 0, -1, 0, 4, 0, 2, 0, 0};
+  if (!rightWeed()) { horse_.x = 60 * SX; horse_.face = 1; horse_.stalk = 1; }
+  crab_ = {150 * SX, 1, 0, 0, true};
 }
 
 int Visitors::present() const {
@@ -186,14 +186,14 @@ void Visitors::updateCrab(const Tick &tk, FoodPool &food) {
     c.moving = true;
     c.dir = v.dir;
     c.x += c.dir * 0.35f * k;
-    if (v.state == V_ENTER && c.x > 120 && c.x < 235) enterDone(CRAB, now);
+    if (v.state == V_ENTER && c.x > 120 * SX && c.x < 235 * SX) enterDone(CRAB, now);
     if (v.state == V_LEAVE && (c.x < -25 || c.x > W + 25)) leaveDone(CRAB, now);
     return;
   }
   Food *near = nullptr; float nd = 70;
   if (c.sat < 6) {
     for (auto &fd : food.items) {
-      if (!fd.on || !fd.rest || fd.x < 112 || fd.x > 243) continue;
+      if (!fd.on || !fd.rest || fd.x < 112 * SX || fd.x > 243 * SX) continue;
       float dd = fabsf(fd.x - c.x);
       if (dd < nd) { nd = dd; near = &fd; }
     }
@@ -206,8 +206,8 @@ void Visitors::updateCrab(const Tick &tk, FoodPool &food) {
   }
   c.moving = now > c.pauseUntil;
   if (c.moving) c.x += c.dir * (near ? 0.45f : 0.3f) * k;
-  if (!near && (c.x < 115 || c.x > 240 || frand(0, 1) < 0.002f)) c.dir = -c.dir;
-  c.x = clampf(c.x, 115, 240);
+  if (!near && (c.x < 115 * SX || c.x > 240 * SX || frand(0, 1) < 0.002f)) c.dir = -c.dir;
+  c.x = clampf(c.x, 115 * SX, 240 * SX);
   c.sat = fmaxf(0, c.sat - k * 0.033f / 8.0f);
 }
 
