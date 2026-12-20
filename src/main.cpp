@@ -82,6 +82,22 @@ void rebuildCrowd() {
   aq.visitors.addBodies(aq.crowd);
 }
 
+#if AQUA_TOUCH
+// A tap on the screen (AQUA_TOUCH): what the case taps do on the CoreS3, where you tap.
+void touchTap(int x, int y, const Tick &tk) {
+  if (aq.scene == SCENE_SNOW) {
+    if (y < H / 3) aq.snow.tapFar();          // high up: snow drops off the lamp
+    else aq.snow.tapSide(x < W / 2 ? -1 : 1);  // left or right: a gust
+  } else if (y < SURFACE_Y + 30) {
+    // Near the surface: a pinch of food drops in right there.
+    for (int i = 0; i < 4; i++)
+      aq.food.spawn(x + frand(-8, 8), SURFACE_Y - 12 - frand(0, 6), frand(-0.3f, 0.3f), frand(0, 0.5f), tk.t);
+  } else {
+    aq.fish.knock(x, y, tk.now);  // in the water: a knock on the glass there
+  }
+}
+#endif
+
 void handleInput(const Tick &tk) {
   aq.pose.update(tk.now);  // tilt still sloshes sinking food; a jolt scares the puffer
   if (aq.tap.update(tk.now)) {
@@ -105,7 +121,12 @@ void handleInput(const Tick &tk) {
     }
   }
   auto td = M5.Touch.getDetail();
+#if AQUA_TOUCH
+  if (td.wasClicked()) touchTap(td.x, td.y, tk);
+  if (td.wasHold()) switchScene();
+#else
   if (td.wasHold()) aq.pose.toggleFlip();
+#endif
 }
 
 // Serial commands for testing the reef (see the top of this file).

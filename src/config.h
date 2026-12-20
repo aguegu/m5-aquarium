@@ -18,6 +18,12 @@ constexpr float TILT_SIGN = -1.0f;
 #endif
 constexpr int W = AQUA_W, H = AQUA_H;
 constexpr float SX = W / 320.0f;
+// AQUA_TOUCH=1: a touch screen in front, no prism (linux/Makefile). The screen is the input:
+// tap near the surface to feed there, tap the water to knock there, hold to switch scenes.
+// 0 (the CoreS3 under its prism): touching does nothing but the hold that flips the picture.
+#ifndef AQUA_TOUCH
+#define AQUA_TOUCH 0
+#endif
 constexpr float SURFACE_Y = 46;     // resting water line
 constexpr float FLOOR_Y = H - 28;   // resting sand line
 

@@ -2,9 +2,12 @@
 // and the framebuffer display behind M5.Display.
 #include <M5Unified.h>
 #include <Preferences.h>
+#include "config.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <dirent.h>
 #include <linux/fb.h>
+#include <linux/input.h>
 #include <linux/kd.h>
 #include <poll.h>
 #include <signal.h>
@@ -217,6 +220,62 @@ bool M5Shim::RtcShim::getDateTime(m5::rtc_datetime_t *dt) const {
 void M5Shim::begin(const Config &) {
   const char *dev = getenv("AQUA_FB");
   if (!Display.open(dev ? dev : "/dev/fb0")) exit(1);
+  Touch.begin();
+}
+
+// ---- touch ----------------------------------------------------------------------------------
+
+static bool isTouchscreen(int fd) {
+  unsigned long abs[(ABS_MAX + 1 + 8 * sizeof(long) - 1) / (8 * sizeof(long))] = {};
+  if (ioctl(fd, EVIOCGBIT(EV_ABS, sizeof(abs)), abs) < 0) return false;
+  auto has = [&](int c) { return abs[c / (8 * sizeof(long))] >> (c % (8 * sizeof(long))) & 1; };
+  return has(ABS_MT_POSITION_X) && has(ABS_MT_POSITION_Y);
+}
+
+void M5Shim::TouchShim::begin() {
+  if (const char *dev = getenv("AQUA_TOUCH_DEV")) {
+    fd = ::open(dev, O_RDONLY | O_NONBLOCK);
+  } else if (DIR *d = opendir("/dev/input")) {
+    while (struct dirent *e = readdir(d)) {
+      if (strncmp(e->d_name, "event", 5)) continue;
+      std::string path = std::string("/dev/input/") + e->d_name;
+      int f = ::open(path.c_str(), O_RDONLY | O_NONBLOCK);
+      if (f >= 0 && isTouchscreen(f)) { fd = f; break; }
+      if (f >= 0) close(f);
+    }
+    closedir(d);
+  }
+  char name[64] = "none";
+  if (fd >= 0) ioctl(fd, EVIOCGNAME(sizeof(name)), name);
+  ::printf("[linux] touch: %s\n", name);
+}
+
+void M5Shim::TouchShim::update() {
+  detail.clicked = detail.hold = false;
+  if (fd < 0) return;
+  struct input_event ev[32];
+  ssize_t n;
+  while ((n = ::read(fd, ev, sizeof(ev))) > 0) {
+    for (int i = 0; i < (int)(n / sizeof(ev[0])); i++) {
+      const input_event &e = ev[i];
+      // The first finger only: ABS_X/ABS_Y follow it, BTN_TOUCH says whether it is down.
+      if (e.type == EV_ABS && e.code == ABS_X) curX = e.value;
+      else if (e.type == EV_ABS && e.code == ABS_Y) curY = e.value;
+      else if (e.type == EV_KEY && e.code == BTN_TOUCH) {
+        if (e.value && !down) { down = true; held = false; downAt = millis(); downX = curX; downY = curY; }
+        else if (!e.value && down) {
+          down = false;
+          int dx = curX - downX, dy = curY - downY;
+          if (!held && millis() - downAt < 400 && dx * dx + dy * dy < 24 * 24) detail.clicked = true;
+        }
+      }
+    }
+  }
+  if (down && !held && millis() - downAt >= holdMs) { held = true; detail.hold = true; }
+  detail.pressed = down;
+  // Touch coordinates are the screen's (tutorial ch. 13); the canvas sits centred on it.
+  detail.x = (detail.clicked ? downX : curX) - (M5.Display.width() - W) / 2;
+  detail.y = (detail.clicked ? downY : curY) - (M5.Display.height() - H) / 2;
 }
 
 // ---- the desk clock ---------------------------------------------------------------------------

@@ -8,11 +8,13 @@ LGFX    ?= ../../LovyanGFX
 # The tank's size: the Ultra W's panel. 320x240 is the CoreS3's (src/config.h).
 AQUA_W  ?= 480
 AQUA_H  ?= 480
+# The screen is the input (src/config.h): tap to feed / knock, hold to switch scenes.
+AQUA_TOUCH ?= 1
 SRC      = ../src
 OUT      = build
 FLAGS    = -O2 -ffunction-sections -fdata-sections -DLGFX_LINUX_FB
 CFLAGS   = $(FLAGS) -I$(LGFX)/src
-CXXFLAGS = $(FLAGS) -DAQUA_W=$(AQUA_W) -DAQUA_H=$(AQUA_H) -std=c++17 -Iinclude -I$(SRC) -I$(LGFX)/src
+CXXFLAGS = $(FLAGS) -DAQUA_W=$(AQUA_W) -DAQUA_H=$(AQUA_H) -DAQUA_TOUCH=$(AQUA_TOUCH) -std=c++17 -Iinclude -I$(SRC) -I$(LGFX)/src
 LDFLAGS  = -Wl,--gc-sections
 LDLIBS   = -lpthread
 

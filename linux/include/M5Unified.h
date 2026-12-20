@@ -56,13 +56,26 @@ class M5Canvas : public lgfx::LGFX_Sprite {
 class M5Shim {
  public:
   struct Config {};
+  // M5Unified's touch_detail_t, the parts the game uses: a tap (pressed and let go within
+  // 400 ms, moved under 24 px), a hold (still pressed after the hold threshold, once), where.
   struct TouchDetail {
+    bool wasClicked() const { return clicked; }
     bool wasHold() const { return hold; }
-    bool hold = false;
+    bool isPressed() const { return pressed; }
+    bool clicked = false, hold = false, pressed = false;
+    int x = 0, y = 0;
   };
+  // The first touch screen in /dev/input (one with multitouch positions), or $AQUA_TOUCH_DEV.
   struct TouchShim {
-    void setHoldThresh(uint32_t) {}
-    TouchDetail getDetail() const { return {}; }
+    void begin();
+    void update();  // reads the events since the last frame
+    void setHoldThresh(uint32_t ms) { holdMs = ms; }
+    TouchDetail getDetail() const { return detail; }
+    int fd = -1;
+    uint32_t holdMs = 500, downAt = 0;
+    int curX = 0, curY = 0, downX = 0, downY = 0;
+    bool down = false, held = false;
+    TouchDetail detail;
   };
   // The system clock stands in for the CoreS3's RTC: Linux keeps it (NTP, and the
   // board's own RTC at boot). Writing it from the game is refused.
@@ -86,7 +99,7 @@ class M5Shim {
 
   Config config() const { return {}; }
   void begin(const Config &);
-  void update() {}
+  void update() { Touch.update(); }
 
   LinuxDisplay Display;
   TouchShim Touch;
