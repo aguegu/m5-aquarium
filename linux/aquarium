@@ -1,0 +1,8 @@
+#!/bin/sh
+# The aquarium on the panel, started by init (/etc/inittab, respawn).
+# The reef is saved in /var/lib/m5-aquarium. The game's stdout (a stats
+# line every 2 s) is dropped; errors go to /dev/shm, in RAM, each start.
+# To watch it, stop this line in /etc/inittab and run the game by hand.
+sleep 1  # if it ever exits at once, init restarts it at most once a second
+export AQUA_DATA=/var/lib/m5-aquarium
+exec /usr/local/bin/m5-aquarium </dev/null >/dev/null 2>/dev/shm/m5-aquarium.err
