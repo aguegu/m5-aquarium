@@ -40,11 +40,14 @@ class LinuxDisplay {
   int ro_ = 16, go_ = 8, bo_ = 0;  // channel offsets (32 bpp)
 };
 
+// The desk clock in the top right corner (linux/shim.cpp), drawn over each frame.
+void drawClock(lgfx::LGFX_Sprite &canvas);
+
 // M5GFX's canvas is a LovyanGFX sprite; pushing it presents it on the framebuffer.
 class M5Canvas : public lgfx::LGFX_Sprite {
  public:
   explicit M5Canvas(LinuxDisplay *d) : d_(d) {}
-  void pushSprite(int32_t x, int32_t y) { d_->present(*this, x, y); }
+  void pushSprite(int32_t x, int32_t y) { drawClock(*this); d_->present(*this, x, y); }
 
  private:
   LinuxDisplay *d_;

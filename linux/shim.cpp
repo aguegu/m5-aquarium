@@ -219,6 +219,34 @@ void M5Shim::begin(const Config &) {
   if (!Display.open(dev ? dev : "/dev/fb0")) exit(1);
 }
 
+// ---- the desk clock ---------------------------------------------------------------------------
+
+// The time (HH:MM) in the sky above the water, top right, in the tank's neon style: a dim
+// glow under a bright line, dimmed at night with the rest of the tank (nightAt, night.h).
+// AQUA_CLOCK=0 hides it.
+#include "neon.h"
+#include "night.h"
+
+static void neonText(lgfx::LGFX_Sprite &cv, const char *s, int x, int y, const Neon &n, float k) {
+  cv.setTextColor(dim565(n.g, k));
+  for (int d = -1; d <= 1; d += 2) { cv.drawString(s, x + d, y); cv.drawString(s, x, y + d); }
+  cv.setTextColor(dim565(n.c, k));
+  cv.drawString(s, x, y);
+}
+
+void drawClock(lgfx::LGFX_Sprite &cv) {
+  static const bool on = !getenv("AQUA_CLOCK") || strcmp(getenv("AQUA_CLOCK"), "0");
+  time_t now = time(nullptr);
+  if (!on || now < 1735689600) return;  // no clock before the time is set
+  struct tm tm;
+  localtime_r(&now, &tm);
+  char hm[8];
+  strftime(hm, sizeof(hm), "%H:%M", &tm);
+  cv.setFont(&fonts::Orbitron_Light_32);
+  cv.setTextDatum(lgfx::textdatum_t::top_right);
+  neonText(cv, hm, cv.width() - 12, 7, pal::Cyan, 1 - 0.55f * nightAt(tm.tm_hour + tm.tm_min / 60.0f));
+}
+
 // ---- main -----------------------------------------------------------------------------------
 
 int main() {
