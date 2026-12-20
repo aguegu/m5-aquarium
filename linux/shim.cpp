@@ -53,8 +53,27 @@ int SerialPort::printf(const char *fmt, ...) {
   return n;
 }
 
+// The real clock. The game trusts its clock once the phone has sent the time (ble_link.h),
+// the same as the serial command "time <UTC epoch> <UTC offset in minutes>". Linux already
+// has the time (NTP, the RTC at boot) and the zone (/etc/localtime), so the shim types that
+// line itself: at start, and every hour after, as the game's clock runs on millis().
+static bool clockLine(char *buf, size_t n, int &len) {
+  static uint32_t due = 0;
+  if (millis() < due) return false;
+  due = millis() + 3600 * 1000u;
+  time_t now = time(nullptr);
+  if (now < 1735689600) return false;  // before 2025: the clock isn't set yet; try again in an hour
+  struct tm tm;
+  localtime_r(&now, &tm);
+  len = snprintf(buf, n, "time %lld %ld\n", (long long)now, tm.tm_gmtoff / 60);
+  ::printf("[linux] clock %04d-%02d-%02d %02d:%02d:%02d, UTC%+ld min\n", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
+           tm.tm_hour, tm.tm_min, tm.tm_sec, tm.tm_gmtoff / 60);
+  return true;
+}
+
 int SerialPort::available() {
   if (pos_ < n_) return n_ - pos_;
+  if (clockLine(buf_, sizeof(buf_), n_)) { pos_ = 0; return n_; }
   if (eof_) return 0;
   struct pollfd p = {0, POLLIN, 0};
   if (poll(&p, 1, 0) <= 0) return 0;
