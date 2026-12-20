@@ -7,3 +7,5 @@
 *.swp
 tools/sim/.build/
 tools/portraits/.build/
+linux/build/
+linux/m5-aquarium
