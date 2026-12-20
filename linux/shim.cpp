@@ -5,9 +5,12 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/fb.h>
+#include <linux/kd.h>
 #include <poll.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <sys/ioctl.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -118,21 +121,64 @@ uint8_t Preferences::getUChar(const char *key, uint8_t def) {
 
 // ---- display and RTC ------------------------------------------------------------------------
 
-bool LinuxDisplay::setup(const char *dev) {
-  int w = 320, h = 240;
-  int fd = open(dev, O_RDONLY);
+// The text console draws on the same framebuffer (kernel messages, the cursor): put it in
+// graphics mode while the tank runs, and back to text when the program ends.
+static int ttyFd = -1;
+static void consoleText() {
+  if (ttyFd >= 0) ioctl(ttyFd, KDSETMODE, KD_TEXT);
+}
+static void onSignal(int) { exit(0); }  // runs atexit: the console comes back
+
+bool LinuxDisplay::open(const char *dev) {
+  int fd = ::open(dev, O_RDWR);
+  if (fd < 0) { fprintf(stderr, "%s: %s\n", dev, strerror(errno)); return false; }
   struct fb_var_screeninfo v;
-  if (fd >= 0 && ioctl(fd, FBIOGET_VSCREENINFO, &v) == 0) { w = v.xres; h = v.yres; }
-  if (fd >= 0) close(fd);
-  else { fprintf(stderr, "%s: %s\n", dev, strerror(errno)); return false; }
-  auto cfg = panel_.config();
-  cfg.memory_width = cfg.panel_width = w;
-  cfg.memory_height = cfg.panel_height = h;
-  panel_.config(cfg);
-  panel_.setDeviceName(dev);
-  setPanel(&panel_);
-  ::printf("[linux] display %s %dx%d\n", dev, w, h);
+  struct fb_fix_screeninfo f;
+  if (ioctl(fd, FBIOGET_VSCREENINFO, &v) || ioctl(fd, FBIOGET_FSCREENINFO, &f)) {
+    fprintf(stderr, "%s: not a framebuffer\n", dev);
+    close(fd);
+    return false;
+  }
+  w_ = v.xres; h_ = v.yres; bpp_ = v.bits_per_pixel; stride_ = f.line_length;
+  ro_ = v.red.offset; go_ = v.green.offset; bo_ = v.blue.offset;
+  if (bpp_ != 16 && bpp_ != 32) { fprintf(stderr, "%s: %d bpp not supported\n", dev, bpp_); close(fd); return false; }
+  mem_ = (uint8_t *)mmap(nullptr, (size_t)stride_ * h_, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  close(fd);
+  if (mem_ == MAP_FAILED) { mem_ = nullptr; perror("mmap"); return false; }
+  memset(mem_, 0, (size_t)stride_ * h_);
+  ::printf("[linux] display %s %dx%d %d bpp, rgb offsets %d/%d/%d\n", dev, w_, h_, bpp_, ro_, go_, bo_);
+
+  ttyFd = ::open("/dev/tty0", O_RDWR);
+  if (ttyFd >= 0 && ioctl(ttyFd, KDSETMODE, KD_GRAPHICS) == 0) {
+    atexit(consoleText);
+    signal(SIGINT, onSignal);
+    signal(SIGTERM, onSignal);
+  }
   return true;
+}
+
+void LinuxDisplay::present(lgfx::LGFX_Sprite &cv, int x, int y) {
+  const int sw = cv.width(), sh = cv.height();
+  const uint16_t *src = (const uint16_t *)cv.getBuffer();  // RGB565, bytes swapped (LovyanGFX)
+  if (!mem_ || !src) return;
+  const int ox = (w_ - sw) / 2 + x, oy = (h_ - sh) / 2 + y;
+  for (int row = 0; row < sh; row++) {
+    int dy = oy + row;
+    if (dy < 0 || dy >= h_) continue;
+    // Upside down (rotation 2): the last canvas row and column come first.
+    const uint16_t *s = rot_ == 2 ? src + (sh - 1 - row) * sw : src + row * sw;
+    uint8_t *d = mem_ + (size_t)dy * stride_;
+    for (int col = 0; col < sw; col++) {
+      int dx = ox + col;
+      if (dx < 0 || dx >= w_) continue;
+      uint16_t p = s[rot_ == 2 ? sw - 1 - col : col];
+      p = (uint16_t)(p << 8 | p >> 8);
+      if (bpp_ == 16) { ((uint16_t *)d)[dx] = p; continue; }
+      uint32_t r = p >> 11, g = (p >> 5) & 63, b = p & 31;
+      r = r << 3 | r >> 2; g = g << 2 | g >> 4; b = b << 3 | b >> 2;
+      ((uint32_t *)d)[dx] = 0xFF000000u | r << ro_ | g << go_ | b << bo_;
+    }
+  }
 }
 
 bool M5Shim::RtcShim::getDateTime(m5::rtc_datetime_t *dt) const {
@@ -151,7 +197,7 @@ bool M5Shim::RtcShim::getDateTime(m5::rtc_datetime_t *dt) const {
 
 void M5Shim::begin(const Config &) {
   const char *dev = getenv("AQUA_FB");
-  if (!Display.setup(dev ? dev : "/dev/fb0") || !Display.init()) exit(1);
+  if (!Display.open(dev ? dev : "/dev/fb0")) exit(1);
 }
 
 // ---- main -----------------------------------------------------------------------------------

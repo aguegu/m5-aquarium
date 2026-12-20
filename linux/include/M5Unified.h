@@ -1,14 +1,11 @@
 // Linux stand-in for M5Unified: the drawing is the real LovyanGFX (M5GFX is its fork),
-// the display is the Linux framebuffer, and the CoreS3's sensors report "not there".
+// the canvas goes to the Linux framebuffer, and the CoreS3's sensors report "not there".
 #pragma once
 #include <time.h>
 #include "Arduino.h"
 
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
-#include <lgfx/v1/platforms/framebuffer/Panel_fb.hpp>
-
-using M5Canvas = lgfx::LGFX_Sprite;
 
 namespace m5 {
 struct rtc_time_t {
@@ -25,14 +22,32 @@ struct rtc_datetime_t {
 };
 }  // namespace m5
 
-// The framebuffer, sized from the device at begin().
-class LinuxDisplay : public lgfx::LGFX_Device {
+// The framebuffer. The canvas is written in the pixel format the kernel reports (its
+// channel offsets: LovyanGFX's own framebuffer panel assumes one byte order), centred.
+class LinuxDisplay {
  public:
-  bool setup(const char *dev);
+  bool open(const char *dev);
+  void present(lgfx::LGFX_Sprite &canvas, int x, int y);
+  void setRotation(int r) { rot_ = r & 3; }  // 0 or 2 (upside down); 1 and 3 are not done
+  int getRotation() const { return rot_; }
+  void setBrightness(uint8_t) {}
+  int width() const { return w_; }
+  int height() const { return h_; }
 
  private:
-  lgfx::Panel_fb panel_;
-  bool init_impl(bool, bool use_clear) override { return LGFX_Device::init_impl(false, use_clear); }
+  uint8_t *mem_ = nullptr;
+  int w_ = 0, h_ = 0, bpp_ = 0, stride_ = 0, rot_ = 0;
+  int ro_ = 16, go_ = 8, bo_ = 0;  // channel offsets (32 bpp)
+};
+
+// M5GFX's canvas is a LovyanGFX sprite; pushing it presents it on the framebuffer.
+class M5Canvas : public lgfx::LGFX_Sprite {
+ public:
+  explicit M5Canvas(LinuxDisplay *d) : d_(d) {}
+  void pushSprite(int32_t x, int32_t y) { d_->present(*this, x, y); }
+
+ private:
+  LinuxDisplay *d_;
 };
 
 class M5Shim {

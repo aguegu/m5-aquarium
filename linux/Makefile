@@ -1,5 +1,5 @@
-# The aquarium on Linux: the game's own sources unchanged, the shim in this
-# directory, and LovyanGFX (drawing + framebuffer panel) built as a library.
+# The aquarium on Linux: the game's sources, the shim in this directory, and
+# LovyanGFX (the drawing; the shim writes the framebuffer) built as a library.
 #
 #   make LGFX=/path/to/LovyanGFX        (default: next to this repo)
 #   ./m5-aquarium                       (AQUA_FB=/dev/fb0, AQUA_FPS=30, AQUA_DATA=~/.local/share/m5-aquarium)
