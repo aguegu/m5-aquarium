@@ -106,6 +106,9 @@ tools/
   portraits/                           用固件的线稿给每种鱼画头像，写到 web/img/fish/（run.sh，要 macOS 的 sips）
 ```
 
+移植到别的板子（Linux 帧缓冲之外的，例如没有 PSRAM 的单片机）：见 [PORTING.md](PORTING.md)。
+Porting to another board: [PORTING.md](PORTING.md).
+
 ## 编译烧录固件
 
 用 [PlatformIO](https://platformio.org/)：
