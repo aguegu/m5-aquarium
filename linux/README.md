@@ -43,6 +43,26 @@ About 15 minutes on a single Cortex-A7 the first time (LovyanGFX's
 fonts are most of it), a minute for a change in the shim. LovyanGFX's
 CJK bitmap fonts are not built: the game draws no text.
 
+### Cross-compiled, for a small board
+
+A board with too little RAM or flash for g++ (the Luckfox Pico Mini B,
+RV1103: 64 MB, a 240x240 SPI panel, no touch) gets a static binary from
+a host with a musl cross toolchain (musl.cc's
+`armv7l-linux-musleabihf-cross`):
+
+```
+T=~/tools/armv7l-linux-musleabihf-cross/bin/armv7l-linux-musleabihf-
+make OUT=build-minib AQUA_W=240 AQUA_H=240 AQUA_TOUCH=0 \
+  CC=${T}gcc CXX=${T}g++ AR=${T}ar LDFLAGS="-Wl,--gc-sections -static" -j16
+${T}strip -o m5-aquarium-minib m5-aquarium
+```
+
+10 seconds on 16 cores; 347 KB stripped, no libraries needed on the
+board. Run there with `AQUA_NET=0 AQUA_CLOCK=0`: 22.6 fps at about 10%
+of the CPU, the SPI panel close to its limit (115 KB a frame at 32 MHz).
+The shim unblanks the framebuffer at start: with no text console on the
+panel, nothing else does.
+
 ## Run
 
 ```
