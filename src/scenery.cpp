@@ -37,9 +37,11 @@ void Scenery::update(float k, float t) {
   }
 }
 
-static void drawSeaweed(M5Canvas &cv, const Stalk &s, float t, float g) {
+static void drawSeaweed(M5Canvas &cv, int k, float t, float g) {
+  const Stalk &s = STALKS[k];
   float x = s.x, y = floorAt(s.x), ang = 0;
-  int segs = g >= 1 ? s.segs : max(2, (int)(s.segs * g + 0.5f));
+  const int full = stalkSegs(k);
+  int segs = g >= 1 ? full : max(2, (int)(full * g + 0.5f));
   for (int i = 0; i < segs; i++) {
     ang += sinf(t * 1.4f + i * 0.5f + s.ph) * 0.09f;
     float nx = x + sinf(ang) * 9, ny = y - cosf(ang) * 9;
@@ -108,7 +110,7 @@ void Scenery::draw(M5Canvas &cv, float t, const Reef &reef) const {
   }
   for (int i = 0; i < STALK_N; i++) {
     float g = reef.homeGrowth(i == 2 ? HOME_WEED_RIGHT : 1);
-    if (g > 0) drawSeaweed(cv, STALKS[i], t, g);
+    if (g > 0) drawSeaweed(cv, i, t, g);
   }
   for (int i = 0; i < HOME_N; i++) {
     float g = reef.homeGrowth(i);

@@ -10,6 +10,10 @@ class Reef;
 struct Stalk { float x; int segs; float ph; };
 constexpr int STALK_N = 3;
 constexpr Stalk STALKS[STALK_N] = {{24 * SX, 9, 0}, {38 * SX, 6, 1.3f}, {300 * SX, 11, 2.1f}};
+// A deeper tank (a taller screen) grows taller seaweed: segment counts above are for the
+// CoreS3's 166 px of water, scaled by the depth here. The segments keep their 9 px and sway.
+constexpr float STALK_DEPTH = (FLOOR_Y - SURFACE_Y) / 166.0f;
+constexpr int stalkSegs(int i) { return (int)(STALKS[i].segs * STALK_DEPTH + 0.5f); }
 
 // Where segment `seg` of stalk `i` currently is (it sways with time).
 void stalkPoint(int i, int seg, float t, float &px, float &py);
