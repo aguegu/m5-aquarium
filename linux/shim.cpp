@@ -166,6 +166,7 @@ bool LinuxDisplay::open(const char *dev) {
   // fbdev emulation starts it blanked and draws nothing until told. Harmless when it's on.
   ioctl(fd, FBIOBLANK, FB_BLANK_UNBLANK);
   w_ = v.xres; h_ = v.yres; bpp_ = v.bits_per_pixel; stride_ = f.line_length;
+  if (const char *fl = getenv("AQUA_FLIP")) { flipH_ = strchr(fl, 'h'); flipV_ = strchr(fl, 'v'); }
   ro_ = v.red.offset; go_ = v.green.offset; bo_ = v.blue.offset;
   if (bpp_ != 16 && bpp_ != 32) { fprintf(stderr, "%s: %d bpp not supported\n", dev, bpp_); close(fd); return false; }
   mem_ = (uint8_t *)mmap(nullptr, (size_t)stride_ * h_, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
@@ -191,13 +192,15 @@ void LinuxDisplay::present(lgfx::LGFX_Sprite &cv, int x, int y) {
   for (int row = 0; row < sh; row++) {
     int dy = oy + row;
     if (dy < 0 || dy >= h_) continue;
-    // Upside down (rotation 2): the last canvas row and column come first.
-    const uint16_t *s = rot_ == 2 ? src + (sh - 1 - row) * sw : src + row * sw;
+    // Upside down (rotation 2): the last canvas row and column come first; a mirror
+    // (AQUA_FLIP) reverses one of them again.
+    const bool rx = (rot_ == 2) != flipH_, ry = (rot_ == 2) != flipV_;
+    const uint16_t *s = ry ? src + (sh - 1 - row) * sw : src + row * sw;
     uint8_t *d = mem_ + (size_t)dy * stride_;
     for (int col = 0; col < sw; col++) {
       int dx = ox + col;
       if (dx < 0 || dx >= w_) continue;
-      uint16_t p = s[rot_ == 2 ? sw - 1 - col : col];
+      uint16_t p = s[rx ? sw - 1 - col : col];
       p = (uint16_t)(p << 8 | p >> 8);
       if (bpp_ == 16) { ((uint16_t *)d)[dx] = p; continue; }
       uint32_t r = p >> 11, g = (p >> 5) & 63, b = p & 31;
@@ -285,6 +288,9 @@ void M5Shim::TouchShim::update() {
   // Touch coordinates are the screen's (tutorial ch. 13); the canvas sits centred on it.
   detail.x = (detail.clicked ? downX : curX) - (M5.Display.width() - W) / 2;
   detail.y = (detail.clicked ? downY : curY) - (M5.Display.height() - H) / 2;
+  // A mirrored picture (AQUA_FLIP): a tap lands where the mirrored tank shows it.
+  if (M5.Display.flipH()) detail.x = W - 1 - detail.x;
+  if (M5.Display.flipV()) detail.y = H - 1 - detail.y;
 }
 
 // ---- the desk clock ---------------------------------------------------------------------------

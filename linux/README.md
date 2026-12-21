@@ -78,6 +78,7 @@ panel, nothing else does.
 | `AQUA_CLOCK` | on | `0` hides the desk clock |
 | `AQUA_NET` | on | `0` hides the Wi-Fi icon |
 | `AQUA_WIFI_IF` | `wlan0` | the interface the icon follows |
+| `AQUA_FLIP` | off | `h`, `v` or `hv`: the picture mirrored left-right, top-bottom or both, for a prism on the screen; taps follow the mirror |
 
 The text console is put in graphics mode while it runs.
 

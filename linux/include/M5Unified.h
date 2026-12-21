@@ -33,10 +33,15 @@ class LinuxDisplay {
   void setBrightness(uint8_t) {}
   int width() const { return w_; }
   int height() const { return h_; }
+  // AQUA_FLIP=h|v|hv: the picture mirrored left-right, top-bottom or both, for viewing in a
+  // prism (a reflection). On top of the game's own 180 degree turn.
+  bool flipH() const { return flipH_; }
+  bool flipV() const { return flipV_; }
 
  private:
   uint8_t *mem_ = nullptr;
   int w_ = 0, h_ = 0, bpp_ = 0, stride_ = 0, rot_ = 0;
+  bool flipH_ = false, flipV_ = false;
   int ro_ = 16, go_ = 8, bo_ = 0;  // channel offsets (32 bpp)
 };
 
