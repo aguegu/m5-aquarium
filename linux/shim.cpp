@@ -162,6 +162,9 @@ bool LinuxDisplay::open(const char *dev) {
     close(fd);
     return false;
   }
+  // Without a text console on it (an SPI panel, no fbcon) nothing unblanks the screen: DRM's
+  // fbdev emulation starts it blanked and draws nothing until told. Harmless when it's on.
+  ioctl(fd, FBIOBLANK, FB_BLANK_UNBLANK);
   w_ = v.xres; h_ = v.yres; bpp_ = v.bits_per_pixel; stride_ = f.line_length;
   ro_ = v.red.offset; go_ = v.green.offset; bo_ = v.blue.offset;
   if (bpp_ != 16 && bpp_ != 32) { fprintf(stderr, "%s: %d bpp not supported\n", dev, bpp_); close(fd); return false; }
