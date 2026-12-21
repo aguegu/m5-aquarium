@@ -2,10 +2,29 @@
 #include "neon.h"
 #include "reef.h"
 
+// The water's slow push, shared by every stalk: three slow waves whose periods (about 27, 17
+// and 10 s) never line up, so calm spells and stronger pushes come and go without a pattern.
+static float current(float t) {
+  return 0.55f * sinf(t * 0.23f) + 0.35f * sinf(t * 0.37f + 1.7f) + 0.25f * sinf(t * 0.61f + 0.4f);
+}
+
+// How much segment j (of n) of stalk i bends from the one below it. The push reaches the
+// tip a little after the base (a ribbon, not a stick); the base is stiff and the tip loose;
+// a small quicker ripple runs near the tip. Scaled by the length, so a long stalk sways as
+// far as a short one, not further. (Was one sine per segment, the same for all: the stalk
+// repeated itself every 4.5 s.)
+static float stalkBend(int i, int j, int n, float t) {
+  const float ph = STALKS[i].ph, u = (j + 1) / (float)n;
+  const float push = current(t + ph * 0.8f - u * 1.4f) * 0.05f * (0.4f + 0.6f * u);
+  const float wave = sinf(t * 1.1f - j * 0.35f + ph) * 0.035f * u + sinf(t * 2.3f - j * 0.7f + ph * 1.7f) * 0.015f * u * u;
+  return (push + wave) * 11.0f / n;
+}
+
 void stalkPoint(int i, int seg, float t, float &px, float &py) {
   float x = STALKS[i].x, y = floorAt(x), ang = 0;
+  const int n = stalkSegs(i);
   for (int j = 0; j < seg; j++) {
-    ang += sinf(t * 1.4f + j * 0.5f + STALKS[i].ph) * 0.09f;
+    ang += stalkBend(i, j, n, t);
     x += sinf(ang) * 9; y -= cosf(ang) * 9;
   }
   px = x; py = y;
@@ -43,7 +62,7 @@ static void drawSeaweed(M5Canvas &cv, int k, float t, float g) {
   const int full = stalkSegs(k);
   int segs = g >= 1 ? full : max(2, (int)(full * g + 0.5f));
   for (int i = 0; i < segs; i++) {
-    ang += sinf(t * 1.4f + i * 0.5f + s.ph) * 0.09f;
+    ang += stalkBend(k, i, full, t);
     float nx = x + sinf(ang) * 9, ny = y - cosf(ang) * 9;
     cv.drawLine(x + 1, y, nx + 1, ny, pal::Green.g);
     cv.drawLine(x, y, nx, ny, pal::Green.c);
