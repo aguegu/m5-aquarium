@@ -74,7 +74,7 @@ class M5Shim {
     int fd = -1;
     uint32_t holdMs = 500, downAt = 0;
     int curX = 0, curY = 0, downX = 0, downY = 0;
-    bool down = false, held = false;
+    bool down = false, held = false, startPending = false;
     TouchDetail detail;
   };
   // The system clock stands in for the CoreS3's RTC: Linux keeps it (NTP, and the

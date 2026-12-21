@@ -263,10 +263,15 @@ void M5Shim::TouchShim::update() {
     for (int i = 0; i < (int)(n / sizeof(ev[0])); i++) {
       const input_event &e = ev[i];
       // The first finger only: ABS_X/ABS_Y follow it, BTN_TOUCH says whether it is down.
+      // In each report the kernel sends BTN_TOUCH before ABS_X/ABS_Y, so a press's position
+      // is only known at the report's end (SYN_REPORT); taken at BTN_TOUCH it was the last
+      // touch's, and a tap anywhere else looked like a 24+ px drag and was no tap.
       if (e.type == EV_ABS && e.code == ABS_X) curX = e.value;
       else if (e.type == EV_ABS && e.code == ABS_Y) curY = e.value;
-      else if (e.type == EV_KEY && e.code == BTN_TOUCH) {
-        if (e.value && !down) { down = true; held = false; downAt = millis(); downX = curX; downY = curY; }
+      else if (e.type == EV_SYN && e.code == SYN_REPORT && startPending) {
+        startPending = false; downX = curX; downY = curY;
+      } else if (e.type == EV_KEY && e.code == BTN_TOUCH) {
+        if (e.value && !down) { down = true; held = false; startPending = true; downAt = millis(); }
         else if (!e.value && down) {
           down = false;
           int dx = curX - downX, dy = curY - downY;
