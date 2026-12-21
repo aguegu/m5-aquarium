@@ -17,6 +17,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <atomic>
 #include <chrono>
 #include <random>
 #include <thread>
@@ -280,9 +281,9 @@ void M5Shim::TouchShim::update() {
 
 // ---- the desk clock ---------------------------------------------------------------------------
 
-// The time (HH:MM) in the sky above the water, top right, in the tank's neon style: a dim
-// glow under a bright line, dimmed at night with the rest of the tank (nightAt, night.h).
-// AQUA_CLOCK=0 hides it.
+// The time (HH:MM) in the sky above the water, top right, and the Wi-Fi signal left of it,
+// in the tank's neon style: a dim glow under a bright line, dimmed at night with the rest of
+// the tank (nightAt, night.h). AQUA_CLOCK=0 hides the clock, AQUA_NET=0 the Wi-Fi icon.
 #include "neon.h"
 #include "night.h"
 
@@ -293,17 +294,77 @@ static void neonText(lgfx::LGFX_Sprite &cv, const char *s, int x, int y, const N
   cv.drawString(s, x, y);
 }
 
+// The Wi-Fi signal: 0 no link, 1-4 the dot and up to three arcs. A thread asks
+// `iw dev <if> link` every 5 s (no /proc/net/wireless without cfg80211's wireless
+// extensions), so the fork never stalls a frame. Without iw: the link state alone.
+static std::atomic<int> wifiLevel{0};  // 0 no link, 1 link with no level known, else dBm
+static void wifiPoll(const char *ifname) {
+  char cmd[64], path[64], line[128];
+  snprintf(cmd, sizeof(cmd), "iw dev %s link 2>/dev/null", ifname);
+  snprintf(path, sizeof(path), "/sys/class/net/%s/operstate", ifname);
+  for (;;) {
+    int level = 0;
+    char state[16] = "";
+    if (FILE *f = fopen(path, "r")) { if (!fgets(state, sizeof(state), f)) state[0] = 0; fclose(f); }
+    if (!strncmp(state, "up", 2)) {
+      level = 1;
+      if (FILE *p = popen(cmd, "r")) {
+        while (fgets(line, sizeof(line), p)) {
+          int dbm;
+          if (sscanf(line, " signal: %d dBm", &dbm) == 1) level = dbm;
+          if (strstr(line, "Not connected")) level = 0;
+        }
+        pclose(p);
+      }
+    }
+    wifiLevel = level;
+    sleep(5);
+  }
+}
+
+static int wifiBars() {
+  static bool started = false;
+  if (!started) {
+    started = true;
+    static const char *ifname = getenv("AQUA_WIFI_IF") ? getenv("AQUA_WIFI_IF") : "wlan0";
+    std::thread(wifiPoll, ifname).detach();
+  }
+  int level = wifiLevel;
+  if (level == 0) return 0;
+  if (level == 1) return 4;  // linked, level unknown
+  return level >= -55 ? 4 : level >= -67 ? 3 : level >= -78 ? 2 : 1;
+}
+
+// The usual Wi-Fi fan, the dot at (x, y): lit arcs bright over their glow, the others glow
+// only; no link: all dim, the dot orange.
+static void wifiIcon(lgfx::LGFX_Sprite &cv, int x, int y, int bars, float k) {
+  const uint16_t on = dim565(pal::Cyan.c, k), glow = dim565(pal::Cyan.g, k), off = dim565(pal::Cyan.g, 0.5f * k);
+  for (int i = 1; i <= 3; i++) {
+    int r = 5 * i + 2;
+    bool lit = bars > i;
+    cv.drawArc(x, y, r + 1, r - 2, 225, 315, lit ? glow : off);
+    if (lit) cv.drawArc(x, y, r, r - 1, 225, 315, on);
+  }
+  cv.fillCircle(x, y, 2, bars ? on : dim565(pal::Orange.c, k));
+}
+
 void drawClock(lgfx::LGFX_Sprite &cv) {
   static const bool on = !getenv("AQUA_CLOCK") || strcmp(getenv("AQUA_CLOCK"), "0");
+  static const bool net = !getenv("AQUA_NET") || strcmp(getenv("AQUA_NET"), "0");
   time_t now = time(nullptr);
-  if (!on || now < 1735689600) return;  // no clock before the time is set
   struct tm tm;
   localtime_r(&now, &tm);
-  char hm[8];
-  strftime(hm, sizeof(hm), "%H:%M", &tm);
-  cv.setFont(&fonts::Orbitron_Light_32);
-  cv.setTextDatum(lgfx::textdatum_t::top_right);
-  neonText(cv, hm, cv.width() - 12, 7, pal::Cyan, 1 - 0.55f * nightAt(tm.tm_hour + tm.tm_min / 60.0f));
+  float k = 1 - 0.55f * nightAt(tm.tm_hour + tm.tm_min / 60.0f);
+  int right = cv.width() - 12;
+  if (on && now >= 1735689600) {  // no clock before the time is set
+    char hm[8];
+    strftime(hm, sizeof(hm), "%H:%M", &tm);
+    cv.setFont(&fonts::Orbitron_Light_32);
+    cv.setTextDatum(lgfx::textdatum_t::top_right);
+    neonText(cv, hm, right, 7, pal::Cyan, k);
+    right -= cv.textWidth(hm) + 14;
+  }
+  if (net) wifiIcon(cv, right - 12, 31, wifiBars(), k);
 }
 
 // ---- main -----------------------------------------------------------------------------------

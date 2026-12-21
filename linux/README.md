@@ -18,7 +18,11 @@ headers; `shim.cpp` is the Linux side:
   the water knocks on the glass, a hold switches to the snowy night.
 - **Clock**: the system clock and zone (`/etc/localtime`); the shim sends
   the game the "time" line the phone would, at start and every hour.
-- **A desk clock**, HH:MM top right (`AQUA_CLOCK=0` hides it).
+- **A desk clock**, HH:MM top right (`AQUA_CLOCK=0` hides it), and a
+  **Wi-Fi icon** left of it: three arcs at -55 dBm or better, two to -67,
+  one to -78, the dot alone below; no link, the dot turns orange. The
+  level comes from `iw dev wlan0 link` every 5 s on a thread
+  (`AQUA_NET=0` hides it, `AQUA_WIFI_IF` picks the interface).
 - **Saves**: one file per key under `$AQUA_DATA`.
 - **Serial**: the game's output on stdout, its test commands from stdin
   (`feed 8`, `hour 22`, `moon 1`, `whale`, ...; see `../src/main.cpp`).
@@ -52,6 +56,8 @@ CJK bitmap fonts are not built: the game draws no text.
 | `AQUA_FPS` | 30 | frame cap (the game scales by the real frame time) |
 | `AQUA_DATA` | `~/.local/share/m5-aquarium` | the saved reef |
 | `AQUA_CLOCK` | on | `0` hides the desk clock |
+| `AQUA_NET` | on | `0` hides the Wi-Fi icon |
+| `AQUA_WIFI_IF` | `wlan0` | the interface the icon follows |
 
 The text console is put in graphics mode while it runs.
 
