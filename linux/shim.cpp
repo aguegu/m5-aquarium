@@ -364,7 +364,7 @@ void drawClock(lgfx::LGFX_Sprite &cv) {
     neonText(cv, hm, right, 7, pal::Cyan, k);
     right -= cv.textWidth(hm) + 14;
   }
-  if (net) wifiIcon(cv, right - 12, 31, wifiBars(), k);
+  if (net) wifiIcon(cv, right - 12, 36, wifiBars(), k);  // centred on the digits (rows 16-39)
 }
 
 // ---- main -----------------------------------------------------------------------------------
