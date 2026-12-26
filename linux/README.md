@@ -23,6 +23,9 @@ headers; `shim.cpp` is the Linux side:
   one to -78, the dot alone below; no link, the dot turns orange. The
   level comes from `iw dev wlan0 link` every 5 s on a thread
   (`AQUA_NET=0` hides it, `AQUA_WIFI_IF` picks the interface).
+- **The tank's day**, `DAY n` under the clock (or in its place when the clock
+  is off): the reef's age, DAY 1 on the day it is born, so a reset starts the
+  count again (`AQUA_DAYS=0` hides it).
 - **Saves**: one file per key under `$AQUA_DATA`.
 - **Serial**: the game's output on stdout, its test commands from stdin
   (`feed 8`, `hour 22`, `moon 1`, `whale`, ...; see `../src/main.cpp`).
@@ -77,6 +80,7 @@ panel, nothing else does.
 | `AQUA_DATA` | `~/.local/share/m5-aquarium` | the saved reef |
 | `AQUA_CLOCK` | on | `0` hides the desk clock |
 | `AQUA_NET` | on | `0` hides the Wi-Fi icon |
+| `AQUA_DAYS` | on | `0` hides the tank's day |
 | `AQUA_WIFI_IF` | `wlan0` | the interface the icon follows |
 | `AQUA_FLIP` | off | `h`, `v` or `hv`: the picture mirrored left-right, top-bottom or both, for a prism on the screen; taps follow the mirror |
 

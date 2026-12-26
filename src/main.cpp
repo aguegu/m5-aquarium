@@ -263,6 +263,10 @@ void logStats(uint32_t now) {
 
 }  // namespace
 
+// The reef's age in days (0 on the day it is born), for a board's overlay (the Linux shim's
+// "DAY n" under the clock).
+float tankAgeDays() { return aq.reef.ageDays(); }
+
 void setup() {
   aq.stats.begin();
   auto cfg = M5.config();

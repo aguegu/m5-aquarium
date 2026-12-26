@@ -362,21 +362,33 @@ static void wifiIcon(lgfx::LGFX_Sprite &cv, int x, int y, int bars, float k) {
   cv.fillCircle(x, y, 2, bars ? on : dim565(pal::Orange.c, k));
 }
 
+float tankAgeDays();  // src/main.cpp: the reef's age, 0 on the day it is born
+
 void drawClock(lgfx::LGFX_Sprite &cv) {
   static const bool on = !getenv("AQUA_CLOCK") || strcmp(getenv("AQUA_CLOCK"), "0");
   static const bool net = !getenv("AQUA_NET") || strcmp(getenv("AQUA_NET"), "0");
+  static const bool days = !getenv("AQUA_DAYS") || strcmp(getenv("AQUA_DAYS"), "0");
   time_t now = time(nullptr);
   struct tm tm;
   localtime_r(&now, &tm);
   float k = 1 - 0.55f * nightAt(tm.tm_hour + tm.tm_min / 60.0f);
-  int right = cv.width() - 12;
+  int right = cv.width() - 12, below = 7;
   if (on && now >= 1735689600) {  // no clock before the time is set
     char hm[8];
     strftime(hm, sizeof(hm), "%H:%M", &tm);
     cv.setFont(&fonts::Orbitron_Light_32);
     cv.setTextDatum(lgfx::textdatum_t::top_right);
-    neonText(cv, hm, right, 7, pal::Cyan, k);
+    neonText(cv, hm, cv.width() - 12, 7, pal::Cyan, k);
     right -= cv.textWidth(hm) + 14;
+    below = 46;
+  }
+  if (days) {  // the tank's day, under the clock: DAY 1 on the day the reef is born
+    float age = tankAgeDays();
+    char d[16];
+    snprintf(d, sizeof(d), "DAY %d", age > 0 ? (int)age + 1 : 1);
+    cv.setFont(&fonts::Orbitron_Light_24);
+    cv.setTextDatum(lgfx::textdatum_t::top_right);
+    neonText(cv, d, cv.width() - 12, below, pal::Cyan, 0.8f * k);
   }
   if (net) wifiIcon(cv, right - 12, 36, wifiBars(), k);  // centred on the digits (rows 16-39)
 }
