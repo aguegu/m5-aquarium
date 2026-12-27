@@ -41,6 +41,12 @@
 
 bool trace::on = false;
 
+#if AQUA_TOUCH
+// Whether a hold switches to the snowy night (the board's shim: AQUA_HOLD=0 says no, when the
+// tank is one scene of another program's, which switches on a hold itself).
+bool aquaHoldSwitches();
+#endif
+
 namespace {
 
 M5Canvas canvas(&M5.Display);
@@ -123,7 +129,7 @@ void handleInput(const Tick &tk) {
   auto td = M5.Touch.getDetail();
 #if AQUA_TOUCH
   if (td.wasClicked()) touchTap(td.x, td.y, tk);
-  if (td.wasHold()) switchScene();
+  if (td.wasHold() && aquaHoldSwitches()) switchScene();
 #else
   if (td.wasHold()) aq.pose.toggleFlip();
 #endif
@@ -294,6 +300,9 @@ void setup() {
   aq.snow.init();
   aq.scenePrefs.begin("scene", false);
   aq.scene = aq.scenePrefs.getUChar("id", SCENE_AQUARIUM) % SCENE_N;
+#if AQUA_TOUCH
+  if (!aquaHoldSwitches()) aq.scene = SCENE_AQUARIUM;  // the tank only: another program switches
+#endif
   aq.ble.begin();
   Serial.printf("[aquarium] ble ready, free heap=%u\n", ESP.getFreeHeap());
   aq.lastMs = millis();

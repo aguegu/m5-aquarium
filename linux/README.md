@@ -81,6 +81,7 @@ panel, nothing else does.
 | `AQUA_CLOCK` | on | `0` hides the desk clock |
 | `AQUA_NET` | on | `0` hides the Wi-Fi icon |
 | `AQUA_DAYS` | on | `0` hides the tank's day |
+| `AQUA_HOLD` | on | `0`: a hold doesn't switch to the snowy night, the tank always first (when another program switches scenes) |
 | `AQUA_WIFI_IF` | `wlan0` | the interface the icon follows |
 | `AQUA_FLIP` | off | `h`, `v` or `hv`: the picture mirrored left-right, top-bottom or both, for a prism on the screen; taps follow the mirror |
 

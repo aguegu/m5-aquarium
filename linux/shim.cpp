@@ -364,6 +364,12 @@ static void wifiIcon(lgfx::LGFX_Sprite &cv, int x, int y, int bars, float k) {
 
 float tankAgeDays();  // src/main.cpp: the reef's age, 0 on the day it is born
 
+// AQUA_HOLD=0: a hold doesn't switch to the snowy night, and the tank always comes first
+bool aquaHoldSwitches() {
+  static const bool on = !getenv("AQUA_HOLD") || strcmp(getenv("AQUA_HOLD"), "0");
+  return on;
+}
+
 void drawClock(lgfx::LGFX_Sprite &cv) {
   static const bool on = !getenv("AQUA_CLOCK") || strcmp(getenv("AQUA_CLOCK"), "0");
   static const bool net = !getenv("AQUA_NET") || strcmp(getenv("AQUA_NET"), "0");
